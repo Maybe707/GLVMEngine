@@ -304,7 +304,7 @@ namespace GLVM::core
 			// std::cout << "lmb released " << g_eEvent.isLeftMouseButtonReleased << std::endl;
 			// std::cout << "lmb pressed " << isLeftMouseButtonPressed << std::endl;
 			// std::cout << "item draged " << itemSystem->isItemDraged << std::endl;
-			FPScounter();
+//			FPScounter();
 			damageSystem->deltaTime                   = deltaFrameTime;
 			movementSystem->deltaFrameTime            = deltaFrameTime;
 			movementSystem->gravity                   = gravity;
@@ -467,6 +467,7 @@ namespace GLVM::core
 		const vec3 rotateAxis = Normalize(Cross(cameraComponent->forward, rightVec * delta_x + newUpVec * delta_y));
 
 		if ( VecLength(rotateAxis) >= 0.001f ) {
+//			std::cout << "TEST" << std::endl;
 			/// A vector in the screen's tangent plane: it indicates the direction in which the mouse moved, but expressed in world (or 3D) space.
 			float rotationAngle = sqrt(delta_y * delta_y + delta_x * delta_x);
 			constexpr float angleScale = 0.1f;                                                                                     
@@ -494,7 +495,7 @@ namespace GLVM::core
 			vulkanRenderer->forward[2] = appliedRotationPoint.z;
 
 			cameraComponent->forward = Normalize(vulkanRenderer->forward);
-			_Player->forward = cameraComponent->forward;
+//			_Player->forward = cameraComponent->forward;
 
 			if( (abs(moveComponent->frameMovement[0]) == 0.0 &&
 				 abs(moveComponent->frameMovement[2]) == 0.0) &&
@@ -935,6 +936,7 @@ namespace GLVM::core
 	}
 	
 	void Engine::calculatePitch( ecs::components::transform* transformComponent, ecs::components::move* moveComponent ) {
+//		std::cout << "forward check: " << transformComponent->forward << std::endl;
 		if( abs(moveComponent->frameMovement[0]) > 0.0 ||
 			abs(moveComponent->frameMovement[2]) > 0.0 ) {
 			/// Needed only projection on XZ plane
@@ -952,12 +954,12 @@ namespace GLVM::core
 			int currentFrameEvents[4] = {};
 			resolveFrameEvents( currentFrameEvents );
 
-			for( int i = 0; i < 4; ++i ) {
-				std::cout << "current frame element " << i << " : " << currentFrameEvents[i] << std::endl;
-				std::cout << "previous frame element " << i << " : " << previousFrameKeyEvents[i] << std::endl;
-			}
+			// for( int i = 0; i < 4; ++i ) {
+			// 	std::cout << "current frame element " << i << " : " << currentFrameEvents[i] << std::endl;
+			// 	std::cout << "previous frame element " << i << " : " << previousFrameKeyEvents[i] << std::endl;
+			// }
 			
-			std::cout << "is current frame events eqaul previous frame events: " << isFrameEvetsEqualPreviousFrame ( currentFrameEvents ) << std::endl;
+			// std::cout << "is current frame events eqaul previous frame events: " << isFrameEvetsEqualPreviousFrame ( currentFrameEvents ) << std::endl;
 			
 //			if( !isFrameEvetsEqualPreviousFrame( currentFrameEvents ) && !isFrameKeyEventsEmpty( currentFrameEvents ) ) {
 				previousFrameKeyEvents[0] = currentFrameEvents[0];
@@ -967,7 +969,14 @@ namespace GLVM::core
 
 				float sign = calculateSign( vec2(moveComponent->frameMovement[0], moveComponent->frameMovement[2]),
 											vec2(transformComponent->forward[0], transformComponent->forward[2]) );
-				std::cout << "TEST PITCH: " << rotationAngle * sign << std::endl;
+
+				if( rotationAngle > 0.0f ) {
+					std::cout << "frame movement: " << Normalize(moveComponent->frameMovement) << std::endl;
+					std::cout << "forward: " << Normalize(transformComponent->forward) << std::endl;
+					std::cout << "TEST PITCH: " << rotationAngle * sign << std::endl;
+				}
+				
+//				std::cout << "TEST PITCH: " << rotationAngle * sign << std::endl;
 				transformComponent->pitch += rotationAngle * sign;
 				transformComponent->forward = moveComponent->frameMovement;
 				transformComponent->previousFrameForward = transformComponent->forward;
