@@ -2072,11 +2072,11 @@ namespace GLVM::core
 		hudUBO.iTime = currentTime;
 		
 		void* hudMatrixData;
-		unsigned int hudScreenUboDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::SDF_DATA].descriptorsBindingsIDs[0];		
-        vkMapMemory(device, GPUDescriptors[descriptorBindingsConfig[hudScreenUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->deviceMemory, sizeof(SDF_UBO) * offset,
+		unsigned int sdfUboDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::SDF_DATA].descriptorsBindingsIDs[0];		
+        vkMapMemory(device, GPUDescriptors[descriptorBindingsConfig[sdfUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->deviceMemory, sizeof(SDF_UBO) * offset,
 					sizeof(SDF_UBO), 0, &hudMatrixData);
         memcpy(hudMatrixData, &hudUBO, sizeof(SDF_UBO));
-        vkUnmapMemory(device, GPUDescriptors[descriptorBindingsConfig[hudScreenUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->deviceMemory);
+        vkUnmapMemory(device, GPUDescriptors[descriptorBindingsConfig[sdfUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->deviceMemory);
 	}
 
 	void CVulkanRenderer::updateMathObjectsDebugUBO(uint32_t offset, uint32_t mathObject) {
@@ -2085,8 +2085,8 @@ namespace GLVM::core
 		hudUBO.view       = viewMatrix;
 		hudUBO.projection = projectionMatrix;
 		
-		unsigned int hudScreenUboDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MATH_OBJECTS_DEBUG_DATA].descriptorsBindingsIDs[0];
-		COLLISIONS_DEBUG_UBO* hudMatrixData = (COLLISIONS_DEBUG_UBO*)(GPUDescriptors[descriptorBindingsConfig[hudScreenUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->mapedDataPtr) + offset;
+		unsigned int mathObjectUboDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MATH_OBJECTS_DEBUG_DATA].descriptorsBindingsIDs[0];
+		COLLISIONS_DEBUG_UBO* hudMatrixData = (COLLISIONS_DEBUG_UBO*)(GPUDescriptors[descriptorBindingsConfig[mathObjectUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->mapedDataPtr) + offset;
         memcpy(hudMatrixData, &hudUBO, sizeof(COLLISIONS_DEBUG_UBO));
 	}
 	
@@ -2096,8 +2096,8 @@ namespace GLVM::core
 		collisionsDebugUBO.view       = viewMatrix;
 		collisionsDebugUBO.projection = projectionMatrix;
 
-		unsigned int hudScreenUboDescriptorBindingIndex = descriptorSetsConfig[descriptorSetLink].descriptorsBindingsIDs[0];
-		COLLISIONS_DEBUG_UBO* collisionsDebugData = (COLLISIONS_DEBUG_UBO*)(GPUDescriptors[descriptorBindingsConfig[hudScreenUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->mapedDataPtr) + offset;
+		unsigned int debugCollisionUboDescriptorBindingIndex = descriptorSetsConfig[descriptorSetLink].descriptorsBindingsIDs[0];
+		COLLISIONS_DEBUG_UBO* collisionsDebugData = (COLLISIONS_DEBUG_UBO*)(GPUDescriptors[descriptorBindingsConfig[debugCollisionUboDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->mapedDataPtr) + offset;
         memcpy(collisionsDebugData, &collisionsDebugUBO, sizeof(COLLISIONS_DEBUG_UBO));
 	}
 	

@@ -223,6 +223,7 @@ namespace GLVM::core
 		initializeFontData();
 		initializeMathObjectsData();
 		vulkanRenderer->run();
+//		vulkanRenderer->initializeCollisionWireframesBuffers();
 //		vulkanRenderer->Window->Input_Stack_    = &Input_Stack_;		
 
 #ifdef __linux__
@@ -304,7 +305,7 @@ namespace GLVM::core
 			// std::cout << "lmb released " << g_eEvent.isLeftMouseButtonReleased << std::endl;
 			// std::cout << "lmb pressed " << isLeftMouseButtonPressed << std::endl;
 			// std::cout << "item draged " << itemSystem->isItemDraged << std::endl;
-//			FPScounter();
+			FPScounter();
 			damageSystem->deltaTime                   = deltaFrameTime;
 			movementSystem->deltaFrameTime            = deltaFrameTime;
 			movementSystem->gravity                   = gravity;
@@ -1482,7 +1483,7 @@ namespace GLVM::core
 			}
 			
 			for( uint32_t n = 0; n < arch->entityCount; ++n ) {
-				vulkanRenderer->isCollisionsWireframeBuffersInitialized = false;
+//				vulkanRenderer->isCollisionsWireframeBuffersInitialized = false;       ///< GRIIINGEEEEEEEEEEEEEEEEEEEE
 				cm::transform* transformComponent = &actorTransforms[n];
 				cm::material*  materialComponent  = &actorProjectileBundles[n].material;
 				cm::rotation*  rotationComponent  = &actorRotations[n];
