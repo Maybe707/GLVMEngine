@@ -16,6 +16,7 @@
 #include "Components/HealthComponent.hpp"
 #include "Components/AttackComponent.hpp"
 #include "Components/FontComponent.hpp"
+#include "Components/MoveComponent.hpp"
 #include "TagComponents/ProjectileTagComponent.hpp"
 
 namespace GLVM::ecs::arch {
@@ -30,6 +31,7 @@ namespace GLVM::ecs::arch {
 		 sizeof(components::health) +
 		 sizeof(components::attack) +
 		 sizeof(components::font) +
+		 sizeof(components::move) +
 		 sizeof(tagComponents::projectileTagComponent));
 	
 	struct ProjectileArchetype : Archetype {
@@ -42,6 +44,7 @@ namespace GLVM::ecs::arch {
 		components::health        heath[PROJECTILE_ARCH_CHUNK_SIZE];
 		components::attack        attacks[PROJECTILE_ARCH_CHUNK_SIZE];
 		components::font          fonts[PROJECTILE_ARCH_CHUNK_SIZE];
+		components::move          moves[PROJECTILE_ARCH_CHUNK_SIZE];
 		tagComponents::projectileTagComponent projectileTagComponents[PROJECTILE_ARCH_CHUNK_SIZE];
 
 		ProjectileArchetype() {
@@ -54,6 +57,7 @@ namespace GLVM::ecs::arch {
 			components[ComponentsIndices::HEALTH_COMPONENT]            = heath;
 			components[ComponentsIndices::ATTACK_COMPONENT]            = attacks;
 			components[ComponentsIndices::FONT_COMPONENT]              = fonts;
+			components[ComponentsIndices::MOVE_COMPONENT]              = moves;
 			components[ComponentsIndices::PROJECTILE_TAG_COMPONENT]    = projectileTagComponents;
 
 			mask =
@@ -66,6 +70,7 @@ namespace GLVM::ecs::arch {
 				(1ull << ComponentsIndices::HEALTH_COMPONENT) |
 				(1ull << ComponentsIndices::ATTACK_COMPONENT) |
 				(1ull << ComponentsIndices::FONT_COMPONENT) |
+				(1ull << ComponentsIndices::MOVE_COMPONENT) |
 				(1ull << ComponentsIndices::PROJECTILE_TAG_COMPONENT);
 
 			componentIds[0] = ComponentsIndices::TRANSFORM_COMPONENT;
@@ -77,8 +82,9 @@ namespace GLVM::ecs::arch {
 			componentIds[6] = ComponentsIndices::HEALTH_COMPONENT;
 			componentIds[7] = ComponentsIndices::ATTACK_COMPONENT;
 			componentIds[8] = ComponentsIndices::FONT_COMPONENT;
-			componentIds[9] = ComponentsIndices::PROJECTILE_TAG_COMPONENT;
-			componentCount = 10;
+			componentIds[9] = ComponentsIndices::MOVE_COMPONENT;
+			componentIds[10] = ComponentsIndices::PROJECTILE_TAG_COMPONENT;
+			componentCount = 11;
 		}
 	};
 };

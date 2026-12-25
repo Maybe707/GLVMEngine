@@ -187,6 +187,7 @@ namespace GLVM::core
         mapMemoryUBO(SpecificPipeline::HUD_SCREEN_PIPELINE, DescriptorSetDataLink::HUD_SCREEN, sizeof(HUD_SCREEN_UBO));
         mapMemoryUBO(SpecificPipeline::MATH_OBJECTS_DEBUG_PIPELINE, DescriptorSetDataLink::MATH_OBJECTS_DEBUG_DATA, sizeof(COLLISIONS_DEBUG_UBO));
 		mapMemoryUBO(SpecificPipeline::MAIN_RENDER_PIPELINE, DescriptorSetDataLink::MAIN_RENDER_LIGHT_DATA_UBO, sizeof(LightData), 1);
+		mapMemoryUBO(SpecificPipeline::BAKED_DIRECTIONAL_LIGHT_PIPELINE, DescriptorSetDataLink::BAKED_DIRECTIONAL_LIGHT_DATA, sizeof(ShadowMapMatrixUBO));
 
 		vkDebugUtils::setDebugObjectNames( device, vertexBufferContainer, indexBufferContainer, GPUDescriptors,
 										   fontIndicesContainer, fontVertexBufferContainer, fontIndexBufferContainer );
@@ -2993,15 +2994,21 @@ namespace GLVM::core
         scissor.offset = {0, 0};
         scissor.extent = swapChainExtent;
         vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-		
-		for ( unsigned int i = 0; i < actors.GetSize(); ++i ) {
-			RenderActor actor = actors[i];
+
+		for ( unsigned int i = 0; i < staticActors.GetSize() + movableActors.GetSize(); ++i ) {
+			RenderActor actor;
+			if( i < staticActors.GetSize() ) {
+				actor = staticActors[i];
+			} else {
+				actor = movableActors[i - staticActors.GetSize()];
+			}
+			
 			unsigned int uiVertexId = actor.meshID;
 			unsigned int diffuseTextureIndex = actor.diffuseTextureIndex;
 			unsigned int specularTextureIndex = actor.specularTextureIndex;
 				
 			unsigned int uboIndex = currentFrame * matrixUboDescriptorsNumber + i;
-			updateMatrixUniformBuffer(uboIndex, i);
+			updateMatrixUniformBuffer(uboIndex, actor);
 			const unsigned int linkedDescriptorSetID = pipelineConfigs[SpecificPipeline::MAIN_RENDER_PIPELINE].linkedDescriptorSetIDs[0];
 			const DescriptorSet& currentDescriptorSet = descriptorSetsConfig[linkedDescriptorSetID];
 			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::MAIN_RENDER_PIPELINE].pipelineLayout,
@@ -3078,58 +3085,58 @@ namespace GLVM::core
 																		   .globalDescriptorOffset].GPUBuffer->mapedDataPtr));
 	}
     
-    void CVulkanRenderer::updateDirectionalLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, unsigned int actor) {
+    void CVulkanRenderer::updateDirectionalLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, const RenderActor& actor) {
 		unsigned int shadowMapDirectionalLightDescriptorBindingIndex =
 			descriptorSetsConfig[DescriptorSetDataLink::SHADOW_MAP_DIRECTIONAL_LIGHT].descriptorsBindingsIDs[0];
 		ShadowMapMatrixUBO *modelMatrixUBO = (ShadowMapMatrixUBO*)(GPUDescriptors[descriptorBindingsConfig[shadowMapDirectionalLightDescriptorBindingIndex].
 																				  globalDescriptorOffset].GPUBuffer->mapedDataPtr) + currentImage;
 
-		modelMatrixUBO->model            = actors[actor].modelMatrix;		
+		modelMatrixUBO->model            = actor.modelMatrix;		
 		modelMatrixUBO->lightSpaceMatrix = dirLightSpaceMatrix[currentLight];
 
-		memcpy(modelMatrixUBO->jointMatrices, actors[actor].jointMatrices.GetVectorContainer(), actors[actor].jointMatrices.GetSize() * sizeof(mat4));
+		memcpy(modelMatrixUBO->jointMatrices, actor.jointMatrices.GetVectorContainer(), actor.jointMatrices.GetSize() * sizeof(mat4));
     }
 
-    void CVulkanRenderer::updateSpotLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, unsigned int actor) {
+    void CVulkanRenderer::updateSpotLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, const RenderActor& actor) {
 		unsigned int shadowMapSpotLightDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::SHADOW_MAP_SPOT_LIGHT].descriptorsBindingsIDs[0];
 		ShadowMapMatrixUBO *modelMatrixUBO = (ShadowMapMatrixUBO*)(GPUDescriptors[descriptorBindingsConfig[shadowMapSpotLightDescriptorBindingIndex].
 																				  globalDescriptorOffset].GPUBuffer->mapedDataPtr) + currentImage;
 		
-		modelMatrixUBO->model            = actors[actor].modelMatrix;		
+		modelMatrixUBO->model            = actor.modelMatrix;		
 		modelMatrixUBO->lightSpaceMatrix = spotLightSpaceMatrix[currentLight];
 
-		memcpy(modelMatrixUBO->jointMatrices, actors[actor].jointMatrices.GetVectorContainer(), actors[actor].jointMatrices.GetSize() * sizeof(mat4));
+		memcpy(modelMatrixUBO->jointMatrices, actor.jointMatrices.GetVectorContainer(), actor.jointMatrices.GetSize() * sizeof(mat4));
     }
 
-    void CVulkanRenderer::updatePointLightShadowMapMatrixUBO([[maybe_unused]] uint32_t currentImage, uint32_t currentLight, uint32_t layer, unsigned int actor) {
+    void CVulkanRenderer::updatePointLightShadowMapMatrixUBO([[maybe_unused]] uint32_t currentImage, uint32_t currentLight, uint32_t layer, const RenderActor& actor) {
         unsigned int shadowMapPointLightDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::SHADOW_MAP_POINT_LIGHT].descriptorsBindingsIDs[0];
         PointLightShadowMapMatrixUBO *modelMatrixUBO = (PointLightShadowMapMatrixUBO
 														 *)(GPUDescriptors[descriptorBindingsConfig[shadowMapPointLightDescriptorBindingIndex].
 																		   globalDescriptorOffset].GPUBuffer->mapedDataPtr) + currentImage;
 
-		modelMatrixUBO->model = actors[actor].modelMatrix;
+		modelMatrixUBO->model = actor.modelMatrix;
 		
 		modelMatrixUBO->lightSpaceMatrix = pointLights[currentLight].pointLightSpaceMatrix[layer];
 		modelMatrixUBO->farPlane         = 100.0f;
 		modelMatrixUBO->lightPosition    = pointLights[currentLight].position;
 
-		memcpy(modelMatrixUBO->jointMatrices, actors[actor].jointMatrices.GetVectorContainer(), actors[actor].jointMatrices.GetSize() * sizeof(mat4));
+		memcpy(modelMatrixUBO->jointMatrices, actor.jointMatrices.GetVectorContainer(), actor.jointMatrices.GetSize() * sizeof(mat4));
     }
 
-    void CVulkanRenderer::updateMatrixUniformBuffer(uint32_t offset, unsigned int actor) {
+    void CVulkanRenderer::updateMatrixUniformBuffer(uint32_t offset, const RenderActor& actor) {
         unsigned int mainRenderDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MAIN_RENDER_MATRIX_UBO].descriptorsBindingsIDs[0];
 		ModelMatrixUBO* modelMatrixUBO = (ModelMatrixUBO*)(GPUDescriptors[descriptorBindingsConfig[mainRenderDescriptorBindingIndex].globalDescriptorOffset].GPUBuffer->mapedDataPtr) + offset;
 		
-		modelMatrixUBO->model = actors[actor].modelMatrix;		
+		modelMatrixUBO->model = actor.modelMatrix;		
         modelMatrixUBO->view  = viewMatrix;
         modelMatrixUBO->proj  = projectionMatrix;
 
-		modelMatrixUBO->ambient                 = actors[actor].ambient;
-		modelMatrixUBO->shininess               = actors[actor].shininess;
+		modelMatrixUBO->ambient                 = actor.ambient;
+		modelMatrixUBO->shininess               = actor.shininess;
 		modelMatrixUBO->directionalLightsNumber = directionalLightNumber;
 		modelMatrixUBO->spotLightsNumber        = spotLightNumber;
 		
-		memcpy(modelMatrixUBO->jointMatrices, actors[actor].jointMatrices.GetVectorContainer(), actors[actor].jointMatrices.GetSize() * sizeof(mat4));
+		memcpy(modelMatrixUBO->jointMatrices, actor.jointMatrices.GetVectorContainer(), actor.jointMatrices.GetSize() * sizeof(mat4));
 		memcpy(modelMatrixUBO->dirSpaceMatrix, dirLightSpaceMatrix, DIRECTIONAL_LIGHTS_NUMBER * sizeof(mat4));
 		memcpy(modelMatrixUBO->spotSpaceMatrix, spotLightSpaceMatrix, SPOT_LIGHTS_NUMBER * sizeof(mat4));
     }
@@ -3464,15 +3471,15 @@ namespace GLVM::core
 			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE].pipeline);
 			dirLightSpaceMatrix[directionalLightCounter] = directionalLights[directionalLightCounter].DirectionalLightSpaceMatrix;
 			
-			uint32_t actorsNumber = actors.GetSize();
+			uint32_t actorsNumber = movableActors.GetSize();
 			for ( unsigned int actorCounter = 0; actorCounter < actorsNumber; ++actorCounter ) {
-				RenderActor actor = actors[actorCounter];
+				RenderActor actor = movableActors[actorCounter];
 				unsigned int meshId = actor.meshID;
 
 				unsigned int uboDirectionalLightIndex = directionalLightNumber * actorsNumber * currentFrame +
 					actorsNumber * directionalLightCounter + actorCounter;
 
-				updateDirectionalLightShadowMapMatrixUBO(uboDirectionalLightIndex, directionalLightCounter, actorCounter);
+				updateDirectionalLightShadowMapMatrixUBO(uboDirectionalLightIndex, directionalLightCounter, actor);
 				const unsigned int linkedDescriptorSetID = pipelineConfigs[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE].linkedDescriptorSetIDs[0];
 				const DescriptorSet& currentDescriptorSet = descriptorSetsConfig[linkedDescriptorSetID];
 				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE].pipelineLayout, 0, 1,
@@ -3495,6 +3502,93 @@ namespace GLVM::core
 		}
 	}
 
+		void CVulkanRenderer::bakedDirectionalLightRecordCoomandBuffer(std::vector<VkCommandBuffer>& commandBuffers, [[maybe_unused]] uint32_t currentFrame) {
+		for ( uint32_t directionalLightCounter = 0; directionalLightCounter < directionalLights.GetSize(); ++ directionalLightCounter ) {
+			VkCommandBufferInheritanceInfo inheritanceInfo{};
+			inheritanceInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_INFO;
+			inheritanceInfo.renderPass = renderPasses[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE];
+			inheritanceInfo.framebuffer = directionalLightShadowMapFrameBuffers[directionalLightCounter];
+			inheritanceInfo.subpass = 0;
+			
+			VkCommandBufferBeginInfo beginInfo{};
+			beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+			beginInfo.flags = VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT |
+				VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT;
+			beginInfo.pInheritanceInfo = &inheritanceInfo;
+
+			VkCommandBuffer commandBuffer = commandBuffers[currentFrame * directionalLightNumber + directionalLightCounter];
+			if (vkBeginCommandBuffer(commandBuffer, &beginInfo) != VK_SUCCESS) {
+				throw std::runtime_error("failed to begin recording command buffer!");
+			}
+
+			// VkClearValue shadowMapClearValues[1];
+			// shadowMapClearValues[0].depthStencil.depth = 1.0f;
+			// shadowMapClearValues[0].depthStencil.stencil = 0;
+
+			// VkRenderPassBeginInfo shadowMapRenderPassInfo{};
+			// shadowMapRenderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+			// shadowMapRenderPassInfo.pNext = NULL;
+			// shadowMapRenderPassInfo.renderPass = renderPasses[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE];
+			// shadowMapRenderPassInfo.framebuffer = directionalLightShadowMapFrameBuffers[directionalLightCounter];
+			// shadowMapRenderPassInfo.renderArea.offset.x = 0;
+			// shadowMapRenderPassInfo.renderArea.offset.y = 0;
+			// shadowMapRenderPassInfo.renderArea.extent.width = swapChainExtent.width;
+			// shadowMapRenderPassInfo.renderArea.extent.height = swapChainExtent.height;
+			// shadowMapRenderPassInfo.clearValueCount = 1;
+			// shadowMapRenderPassInfo.pClearValues = shadowMapClearValues;
+
+			// vkCmdBeginRenderPass(commandBuffer, &shadowMapRenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+
+			VkViewport shadowMapViewPort;
+			shadowMapViewPort.height = swapChainExtent.height;
+			shadowMapViewPort.width = swapChainExtent.width;
+			shadowMapViewPort.minDepth = 0.0f;
+			shadowMapViewPort.maxDepth = 1.0f;
+			shadowMapViewPort.x = 0;
+			shadowMapViewPort.y = 0;
+			vkCmdSetViewport(commandBuffer, 0, 1, &shadowMapViewPort);
+
+			VkRect2D shadowMapScissor;
+			shadowMapScissor.extent.width = swapChainExtent.width;
+			shadowMapScissor.extent.height = swapChainExtent.height;
+			shadowMapScissor.offset.x = 0;
+			shadowMapScissor.offset.y = 0;
+			vkCmdSetScissor(commandBuffer, 0, 1, &shadowMapScissor);
+
+			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::BAKED_DIRECTIONAL_LIGHT_PIPELINE].pipeline);
+			dirLightSpaceMatrix[directionalLightCounter] = directionalLights[directionalLightCounter].DirectionalLightSpaceMatrix;
+			
+			uint32_t actorsNumber = staticActors.GetSize();
+			for ( unsigned int actorCounter = 0; actorCounter < actorsNumber; ++actorCounter ) {
+				RenderActor actor = staticActors[actorCounter];
+				unsigned int meshId = actor.meshID;
+
+				unsigned int uboDirectionalLightIndex = directionalLightNumber * actorsNumber * currentFrame +
+					actorsNumber * directionalLightCounter + actorCounter;
+
+				updateDirectionalLightShadowMapMatrixUBO(uboDirectionalLightIndex, directionalLightCounter, actor);
+				const unsigned int linkedDescriptorSetID = pipelineConfigs[SpecificPipeline::BAKED_DIRECTIONAL_LIGHT_PIPELINE].linkedDescriptorSetIDs[0];
+				const DescriptorSet& currentDescriptorSet = descriptorSetsConfig[linkedDescriptorSetID];
+				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::BAKED_DIRECTIONAL_LIGHT_PIPELINE].pipelineLayout, 0, 1,
+										&(*(descriptorSetsChunks.GetVectorContainer() + currentDescriptorSet.descriptorSetOffset + uboDirectionalLightIndex)), 0, nullptr);
+				
+				VkBuffer vertexBuffers[] = {vertexBufferContainer[meshId]};
+				VkDeviceSize offsets[] = {0};
+				vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertexBuffers, offsets);
+
+				vkCmdBindIndexBuffer(commandBuffer, indexBufferContainer[meshId], 0, VK_INDEX_TYPE_UINT32);
+
+				unsigned int indicesContainerSize = aIndices_[meshId].size();
+				vkCmdDrawIndexed(commandBuffer, static_cast<uint32_t>(indicesContainerSize), 1, 0, 0, 0);
+			}
+
+			if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS) {
+				throw std::runtime_error("failed to record command buffer!");
+			}
+//			vkCmdEndRenderPass(commandBuffer);
+		}
+	}
+	
 		void CVulkanRenderer::spotLightRecordCommandBuffer(std::vector<VkCommandBuffer>& commandBuffers, [[maybe_unused]] uint32_t currentFrame) {
 		for ( uint32_t spotLightCounter = 0; spotLightCounter < spotLights.GetSize(); ++ spotLightCounter ) {
 			VkCommandBufferInheritanceInfo inheritanceInfo{};
@@ -3551,14 +3645,20 @@ namespace GLVM::core
 			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::SPOT_LIGHT_PIPELINE].pipeline);
 
 			spotLightSpaceMatrix[spotLightCounter] = spotLights[spotLightCounter].SpotLigthSpaceMatrix; 
-			uint32_t actorsNumber = actors.GetSize();
+			uint32_t actorsNumber = staticActors.GetSize() + movableActors.GetSize();
 			for ( unsigned int actorsCounter = 0; actorsCounter < actorsNumber; ++actorsCounter ) {
-				RenderActor actor = actors[actorsCounter];
+				RenderActor actor;
+				if( actorsCounter < staticActors.GetSize() ) {
+					actor = staticActors[actorsCounter];
+				} else {
+					actor = movableActors[actorsCounter - staticActors.GetSize()];
+				}
+				
 				unsigned int meshID = actor.meshID;
 				unsigned int uboSpotLightIndex = spotLightNumber * actorsNumber * currentFrame +
 					actorsNumber * spotLightCounter + actorsCounter;
 
-				updateSpotLightShadowMapMatrixUBO(uboSpotLightIndex, spotLightCounter, actorsCounter);
+				updateSpotLightShadowMapMatrixUBO(uboSpotLightIndex, spotLightCounter, actor);
 				const unsigned int linkedDescriptorSetID = pipelineConfigs[SpecificPipeline::SPOT_LIGHT_PIPELINE].linkedDescriptorSetIDs[0];
 				const DescriptorSet& currentDescriptorSet = descriptorSetsConfig[linkedDescriptorSetID];
 				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::SPOT_LIGHT_PIPELINE].pipelineLayout, 0, 1,
@@ -3678,10 +3778,16 @@ namespace GLVM::core
 
 //				unsigned int pointLightEntity = entitiesCollectionLinked__Trn_PoL_Mes_Act[pointLightCounter];
 				
-				uint32_t actorsNumber = actors.GetSize();
+				uint32_t actorsNumber = staticActors.GetSize() + movableActors.GetSize();
 				for ( unsigned int actorCounter = 0; actorCounter < actorsNumber; ++actorCounter ) {
 //					unsigned int meshOwnerEntity = entitiesCollectionLinked__Trn_Mat_Mes_Act[actorCounter];
-					RenderActor actor = actors[actorCounter];
+					RenderActor actor;
+					if( actorCounter < staticActors.GetSize() ) {
+						actor = staticActors[actorCounter];
+					} else {
+						actor = movableActors[actorCounter - staticActors.GetSize()];
+					}
+
 					unsigned int meshID = actor.meshID;
 						
 					unsigned int uboIndex = pointLightNumber *
@@ -3689,7 +3795,7 @@ namespace GLVM::core
 						actorsNumber * maxCubeMapLayers * pointLightCounter +                      ///< Choose point light (i)
 						maxCubeMapLayers * actorCounter + cubeMapLayerCounter;                     ///< Choose actor (m) and layer (j)
 
-					updatePointLightShadowMapMatrixUBO(uboIndex, pointLightCounter, cubeMapLayerCounter, actorCounter);
+					updatePointLightShadowMapMatrixUBO(uboIndex, pointLightCounter, cubeMapLayerCounter, actor);
 					const unsigned int linkedDescriptorSetID = pipelineConfigs[SpecificPipeline::POINT_LIGHT_PIPELINE].linkedDescriptorSetIDs[0];
 					const DescriptorSet& currentDescriptorSet = descriptorSetsConfig[linkedDescriptorSetID];
 					vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineConfigs[SpecificPipeline::POINT_LIGHT_PIPELINE].pipelineLayout, 0, 1,

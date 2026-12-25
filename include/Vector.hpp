@@ -75,6 +75,7 @@ namespace GLVM::core
 		T& GetFirstItem();
 		T& GetHead();
 		T* GetVectorContainer();
+		T* GetVectorContainer() const;
 		[[nodiscard]] unsigned int GetSize() const;
 		int GetCapacity();
 		const T& operator[](const unsigned int _iIndex) const;
@@ -321,6 +322,9 @@ namespace GLVM::core
 	template<class T>
 	T* vector<T>::GetVectorContainer() { return (T*)rowInnerData; }
 
+	template<class T>
+	T* vector<T>::GetVectorContainer() const { return (T*)rowInnerData; }
+	
 	template<typename T>
 	unsigned int vector<T>::GetSize() const { return size; }
 	

@@ -932,7 +932,57 @@ namespace GLVM::core
 		renderPassConfigs[MATH_OBJECTS_DEBUG_PIPELINE].subpassDependencies[1].srcAccessMask     = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 		renderPassConfigs[MATH_OBJECTS_DEBUG_PIPELINE].subpassDependencies[1].dstAccessMask     = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 		renderPassConfigs[MATH_OBJECTS_DEBUG_PIPELINE].subpassDependencies[1].dependencyFlags   = {};
+
+		/// ===================================================================================== ///
+
+		descriptorSetsConfig[BAKED_DIRECTIONAL_LIGHT_DATA].actualLinkedDescriptorBindingsNumber = 1;
+		descriptorSetsConfig[BAKED_DIRECTIONAL_LIGHT_DATA].hostDescriptorNumber                 = 128;
+		descriptorSetsConfig[BAKED_DIRECTIONAL_LIGHT_DATA].isTexture                            = false;
+
+		descriptorBindingsConfig[24].vkType                  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		descriptorBindingsConfig[24].shaderStageFlag         = VK_SHADER_STAGE_VERTEX_BIT;
+		descriptorBindingsConfig[24].binding                 = 0;
+		descriptorBindingsConfig[24].shaderDescriptorsNumber = 1;
+		descriptorBindingsConfig[24].uboChunkSize            = sizeof(ShadowMapMatrixUBO);
 		
+		pipelineConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].vertShader                       = "../VKshaders/flatShadowMapShaders/vertFlatShadowMap.spv";
+		pipelineConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].bindingDescription               = Vertex::getBindingDescription();
+		pipelineConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attributeDescriptions            = Vertex::getAttributeDescriptions();
+		pipelineConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].actualLinkedDescriptorSetsNumber = 1;
+//		pipelineConfigs[DIRECTIONAL_LIGHT_PIPELINE].cullMode                         = VK_CULL_MODE_BACK_BIT;
+		pipelineConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].cullMode                         = VK_CULL_MODE_FRONT_BIT;
+
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].actualAttachmentDescriptionNumber        = 1;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].flags          = 0;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].samples        = VK_SAMPLE_COUNT_1_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].loadOp         = VK_ATTACHMENT_LOAD_OP_LOAD;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].finalLayout    = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].actualAttachmentReferenceNumber          = 1;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentReferences[0].attachment       = 0;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentReferences[0].layout           = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].actualSubpassDependencyNumber            = 2;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].srcSubpass        = VK_SUBPASS_EXTERNAL;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].dstSubpass        = 0;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].srcStageMask      = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].dstStageMask      = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].srcAccessMask     = VK_ACCESS_SHADER_READ_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].dstAccessMask     = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[0].dependencyFlags   = VK_DEPENDENCY_BY_REGION_BIT;
+		
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].srcSubpass        = 0;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].dstSubpass        = VK_SUBPASS_EXTERNAL;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].srcStageMask      = VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].dstStageMask      = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].srcAccessMask     = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].dstAccessMask     = VK_ACCESS_SHADER_READ_BIT;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].subpassDependencies[1].dependencyFlags   = VK_DEPENDENCY_BY_REGION_BIT;
+
 		/*
 		=====================================================================================
                     NOT RELATED TO ANY PIPELINE DESCRIPTOR SETS AND ITS BINDINGS
@@ -943,13 +993,13 @@ namespace GLVM::core
 		descriptorSetsConfig[RIDABLE_TEXTURES].hostDescriptorNumber                  = MAX_TEXTURES;
 		descriptorSetsConfig[RIDABLE_TEXTURES].isTexture                             = true;
 
-		descriptorBindingsConfig[24].vkType                  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		descriptorBindingsConfig[24].shaderStageFlag         = VK_SHADER_STAGE_FRAGMENT_BIT;
-		descriptorBindingsConfig[24].binding                 = 0;
-		descriptorBindingsConfig[24].shaderDescriptorsNumber = MAX_TEXTURES;
+		descriptorBindingsConfig[25].vkType                  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		descriptorBindingsConfig[25].shaderStageFlag         = VK_SHADER_STAGE_FRAGMENT_BIT;
+		descriptorBindingsConfig[25].binding                 = 0;
+		descriptorBindingsConfig[25].shaderDescriptorsNumber = MAX_TEXTURES;
 	}
 
-	const u32 actualDescriptorBindingsConfigNumber = 25;
+	const u32 actualDescriptorBindingsConfigNumber = 26;
 	// inline DescriptorSet directionalLightDescriptorSet0{ {}, {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, DescriptorsTypes::DIRECTIONAL_LIGHT_SHADOW_MAP_MATRIX_UBO,
 	// 			VK_SHADER_STAGE_VERTEX_BIT, 0, 1}}, 512};
 	// inline DescriptorBinding directionalLightDescriptorBinding0_Set0{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, DescriptorsTypes::DIRECTIONAL_LIGHT_SHADOW_MAP_MATRIX_UBO,

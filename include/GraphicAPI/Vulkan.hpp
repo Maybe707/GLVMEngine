@@ -168,6 +168,8 @@ namespace GLVM::core
 
 		unsigned int entities[32]; ///<
 		core::vector<RenderActor> actors;
+		core::vector<RenderActor> staticActors;
+		core::vector<RenderActor> movableActors;
 		core::vector<RenderDirectionalLight> directionalLights;
 		core::vector<RenderSpotLight> spotLights;
 		core::vector<RenderPointLight> pointLights;
@@ -519,16 +521,17 @@ namespace GLVM::core
                           std::vector<VkSemaphore> &renderFinishedSemaphores,
                           std::vector<VkFence> &inFlightFences);
         void mapMemoryUBO( SpecificPipeline pipeline, DescriptorSetDataLink descriptorSetDataLink, u32 uboDataSize, u32 descriptorSetID = 0 );
-		void updateDirectionalLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, unsigned int actor);
-		void updateSpotLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, unsigned int actor);
-		void updatePointLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, uint32_t layer, unsigned int actor);
-        void updateMatrixUniformBuffer(uint32_t offset, unsigned int actor);
+		void updateDirectionalLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, const RenderActor& actor);
+		void updateSpotLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, const RenderActor& actor);
+		void updatePointLightShadowMapMatrixUBO(uint32_t currentImage, uint32_t currentLight, uint32_t layer, const RenderActor& actor);
+        void updateMatrixUniformBuffer(uint32_t offset, const RenderActor& actor);
 		void updateViewPositionUniformBuffer( uint32_t currentImage, uint32_t player );
         void mainRenderDrawFrame();
 		void directionalLightShadowMapDrawFrame();
 		void spotLightShadowMapDrawFrame();
 		void pointLightShadowMapDrawFrame();
 		void directionalLightRecordCoomandBuffer( std::vector<VkCommandBuffer>& commandBuffer, uint32_t currentFrame );
+		void bakedDirectionalLightRecordCoomandBuffer(std::vector<VkCommandBuffer>& commandBuffers, [[maybe_unused]] uint32_t currentFrame);
 		void spotLightRecordCommandBuffer(std::vector<VkCommandBuffer>& commandBuffer, uint32_t currentFrame);
 		void pointLightRecordCommandBuffer(std::vector<VkCommandBuffer>& commandBuffers, uint32_t currentFrame);
         VkShaderModule createShaderModule(const std::vector<char>& code);

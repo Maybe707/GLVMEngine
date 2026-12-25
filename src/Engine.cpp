@@ -971,11 +971,11 @@ namespace GLVM::core
 				float sign = calculateSign( vec2(moveComponent->frameMovement[0], moveComponent->frameMovement[2]),
 											vec2(transformComponent->forward[0], transformComponent->forward[2]) );
 
-				if( rotationAngle > 0.0f ) {
-					std::cout << "frame movement: " << Normalize(moveComponent->frameMovement) << std::endl;
-					std::cout << "forward: " << Normalize(transformComponent->forward) << std::endl;
-					std::cout << "TEST PITCH: " << rotationAngle * sign << std::endl;
-				}
+				// if( rotationAngle > 0.0f ) {
+				// 	std::cout << "frame movement: " << Normalize(moveComponent->frameMovement) << std::endl;
+				// 	std::cout << "forward: " << Normalize(transformComponent->forward) << std::endl;
+				// 	std::cout << "TEST PITCH: " << rotationAngle * sign << std::endl;
+				// }
 				
 //				std::cout << "TEST PITCH: " << rotationAngle * sign << std::endl;
 				transformComponent->pitch += rotationAngle * sign;
@@ -1274,11 +1274,14 @@ namespace GLVM::core
 		
 		vulkanRenderer->actors.clear();
 		vulkanRenderer->collisionsWireframes.clear();
+		vulkanRenderer->movableActors.clear();
+		vulkanRenderer->staticActors.clear();
 		uint32_t collisionsWireframesCounter = 0;
 		levelChunkActorsArchetypesNumber = 0;
+		uint32_t staticActorsCounter = 0;
+		uint32_t movableActorsCounter = 0;
 		arch::world.searchCacheArchetypes( levelChunkRequiredMask, cachedLevelChunkActorsArchetypes, levelChunkActorsArchetypesNumber );
 		
-		uint32_t levelChunkActorsCounter = 0;
 		for( uint32_t x = 0; x < levelChunkActorsArchetypesNumber; ++x ) {
 			arch::Archetype* arch = cachedLevelChunkActorsArchetypes[x];
 			cm::transform* levelChunkTransforms = (ecs::components::transform*)arch->
@@ -1313,7 +1316,8 @@ namespace GLVM::core
 					const bool isFrustumIntersectFlag = isFrustumIntersect( vulkanRenderer->mainCameraFrustum, worldAABB );
 					
 					if( isFrustumIntersectFlag ) {
-						vulkanRenderer->actors.Push({});
+//						vulkanRenderer->actors.Push({});
+						vulkanRenderer->staticActors.Push({});
 						vulkanRenderer->collisionsWireframes.Push({});
 
 						const mat4 model = computeModelMatrix(transformComponent, rotationComponent);
@@ -1324,14 +1328,14 @@ namespace GLVM::core
 						vulkanRenderer->collisionsWireframes[collisionsWireframesCounter].meshAxisMaxAbsoluteValues = allMeshMaxAbsoluteValues[meshID];
 						++collisionsWireframesCounter;
 					
-						vulkanRenderer->actors[levelChunkActorsCounter].modelMatrix   = model;
-						vulkanRenderer->actors[levelChunkActorsCounter].jointMatrices = jointMatrices;
-						vulkanRenderer->actors[levelChunkActorsCounter].meshID        = meshID;
-						vulkanRenderer->actors[levelChunkActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
-						vulkanRenderer->actors[levelChunkActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
-						vulkanRenderer->actors[levelChunkActorsCounter].ambient   = materialComponent->ambient;
-						vulkanRenderer->actors[levelChunkActorsCounter].shininess = materialComponent->shininess;
-						++levelChunkActorsCounter;
+						vulkanRenderer->staticActors[staticActorsCounter].modelMatrix   = model;
+						vulkanRenderer->staticActors[staticActorsCounter].jointMatrices = jointMatrices;
+						vulkanRenderer->staticActors[staticActorsCounter].meshID        = meshID;
+						vulkanRenderer->staticActors[staticActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
+						vulkanRenderer->staticActors[staticActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
+						vulkanRenderer->staticActors[staticActorsCounter].ambient   = materialComponent->ambient;
+						vulkanRenderer->staticActors[staticActorsCounter].shininess = materialComponent->shininess;
+						++staticActorsCounter;
 					}
 				}
 			}
@@ -1340,7 +1344,6 @@ namespace GLVM::core
 		animationActorsArchetypesNumber = 0;
 		arch::world.searchCacheArchetypes( animationRequiredMask, cachedAnimationArchetypes, animationActorsArchetypesNumber );
 
-		uint32_t animationActorsCounter = levelChunkActorsCounter;
 		for( uint32_t x = 0; x < animationActorsArchetypesNumber; ++x ) {
 			arch::Archetype* arch = cachedAnimationActorsArchetypes[x];
 			cm::transform* actorTransforms = (ecs::components::transform*)arch->
@@ -1382,21 +1385,22 @@ namespace GLVM::core
 						vulkanRenderer->collisionsWireframes[collisionsWireframesCounter].meshAxisMaxAbsoluteValues = allMeshMaxAbsoluteValues[meshID];
 						++collisionsWireframesCounter;
 						
-						vulkanRenderer->actors.Push({});
-						vulkanRenderer->actors[animationActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
+						vulkanRenderer->movableActors.Push({});
+						vulkanRenderer->movableActors[movableActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
 						if( animationComponent->isAnimatedOnFrame ) {
-							vulkanRenderer->actors[animationActorsCounter].jointMatrices = updateAnimationFrames(animationComponent, meshID);
-							animationComponent->jointMatrices = vulkanRenderer->actors[animationActorsCounter].jointMatrices;
+							vulkanRenderer->movableActors[movableActorsCounter].jointMatrices = updateAnimationFrames(animationComponent, meshID);
+							animationComponent->jointMatrices = vulkanRenderer->movableActors[movableActorsCounter].jointMatrices;
 							animationComponent->isAnimatedOnFrame = false;
 						} else {
-							vulkanRenderer->actors[animationActorsCounter].jointMatrices = animationComponent->jointMatrices;
+							vulkanRenderer->movableActors[movableActorsCounter].jointMatrices = animationComponent->jointMatrices;
 						}
-						vulkanRenderer->actors[animationActorsCounter].meshID    = meshID;
-						vulkanRenderer->actors[animationActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
-						vulkanRenderer->actors[animationActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
-						vulkanRenderer->actors[animationActorsCounter].ambient   = materialComponent->ambient;
-						vulkanRenderer->actors[animationActorsCounter].shininess = materialComponent->shininess;
-						++animationActorsCounter;
+						vulkanRenderer->movableActors[movableActorsCounter].meshID    = meshID;
+						vulkanRenderer->movableActors[movableActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
+						vulkanRenderer->movableActors[movableActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
+						vulkanRenderer->movableActors[movableActorsCounter].ambient   = materialComponent->ambient;
+						vulkanRenderer->movableActors[movableActorsCounter].shininess = materialComponent->shininess;
+						
+						++movableActorsCounter;
 					}
 				}
 			}
@@ -1405,7 +1409,6 @@ namespace GLVM::core
 		staticActorsArchetypesNumber = 0;
 		arch::world.searchCacheArchetypes( staticActorsRequiredMask, cachedStaticActorsArchetypes, staticActorsArchetypesNumber );
 		
-		uint32_t staticActorsCounter = animationActorsCounter;
 		for( uint32_t x = 0; x < staticActorsArchetypesNumber; ++x ) {
 			arch::Archetype* arch = cachedStaticActorsArchetypes[x];
 			cm::transform* staticActorTransforms = (ecs::components::transform*)arch->
@@ -1436,7 +1439,8 @@ namespace GLVM::core
 					const bool isFrustumIntersectFlag = isFrustumIntersect( vulkanRenderer->mainCameraFrustum, worldAABB );
 
 					if( isFrustumIntersectFlag ) {
-						vulkanRenderer->actors.Push({});
+//						vulkanRenderer->actors.Push({});
+						vulkanRenderer->staticActors.Push({});
 						vulkanRenderer->collisionsWireframes.Push({});
 
 						const mat4 model = computeModelMatrix(transformComponent, rotationComponent);
@@ -1447,13 +1451,14 @@ namespace GLVM::core
 						vulkanRenderer->collisionsWireframes[collisionsWireframesCounter].meshAxisMaxAbsoluteValues = allMeshMaxAbsoluteValues[meshID];
 						++collisionsWireframesCounter;
 					
-						vulkanRenderer->actors[staticActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
-						vulkanRenderer->actors[staticActorsCounter].jointMatrices = jointMatrices;
-						vulkanRenderer->actors[staticActorsCounter].meshID        = meshID;
-						vulkanRenderer->actors[staticActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
-						vulkanRenderer->actors[staticActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
-						vulkanRenderer->actors[staticActorsCounter].ambient   = materialComponent->ambient;
-						vulkanRenderer->actors[staticActorsCounter].shininess = materialComponent->shininess;
+						vulkanRenderer->staticActors[staticActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
+						vulkanRenderer->staticActors[staticActorsCounter].jointMatrices = jointMatrices;
+						vulkanRenderer->staticActors[staticActorsCounter].meshID        = meshID;
+						vulkanRenderer->staticActors[staticActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
+						vulkanRenderer->staticActors[staticActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
+						vulkanRenderer->staticActors[staticActorsCounter].ambient   = materialComponent->ambient;
+						vulkanRenderer->staticActors[staticActorsCounter].shininess = materialComponent->shininess;
+						
 						++staticActorsCounter;
 					}
 				}
@@ -1463,7 +1468,6 @@ namespace GLVM::core
 		projectileActorsArchetypesNumber = 0;
 		arch::world.searchCacheArchetypes( projectileRequiredMask, cachedProjectileActorsArchetypes, projectileActorsArchetypesNumber );
 		
-		uint32_t projectileActorsCounter = staticActorsCounter;
 		for( uint32_t x = 0; x < projectileActorsArchetypesNumber; ++x ) {
 			arch::Archetype* arch = cachedProjectileActorsArchetypes[x];
 			cm::transform*           actorTransforms         = (ecs::components::transform*)arch->
@@ -1494,7 +1498,8 @@ namespace GLVM::core
 					const bool isFrustumIntersectFlag = isFrustumIntersect( vulkanRenderer->mainCameraFrustum, worldAABB );
 
 					if( isFrustumIntersectFlag ) {
-						vulkanRenderer->actors.Push({});
+//						vulkanRenderer->actors.Push({});
+						vulkanRenderer->movableActors.Push({});
 						vulkanRenderer->collisionsWireframes.Push({});
 
 						const mat4 model = computeModelMatrix(transformComponent, rotationComponent);
@@ -1505,14 +1510,15 @@ namespace GLVM::core
 						vulkanRenderer->collisionsWireframes[collisionsWireframesCounter].meshAxisMaxAbsoluteValues = allMeshMaxAbsoluteValues[meshID];
 						++collisionsWireframesCounter;
 					
-						vulkanRenderer->actors[projectileActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
-						vulkanRenderer->actors[projectileActorsCounter].jointMatrices = jointMatrices;
-						vulkanRenderer->actors[projectileActorsCounter].meshID        = meshID;
-						vulkanRenderer->actors[projectileActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
-						vulkanRenderer->actors[projectileActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
-						vulkanRenderer->actors[projectileActorsCounter].ambient   = materialComponent->ambient;
-						vulkanRenderer->actors[projectileActorsCounter].shininess = materialComponent->shininess;
-						++projectileActorsCounter;
+						vulkanRenderer->movableActors[staticActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
+						vulkanRenderer->movableActors[staticActorsCounter].jointMatrices = jointMatrices;
+						vulkanRenderer->movableActors[staticActorsCounter].meshID        = meshID;
+						vulkanRenderer->movableActors[staticActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
+						vulkanRenderer->movableActors[staticActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
+						vulkanRenderer->movableActors[staticActorsCounter].ambient   = materialComponent->ambient;
+						vulkanRenderer->movableActors[staticActorsCounter].shininess = materialComponent->shininess;
+						
+						++staticActorsCounter;
 					}
 				}
 			}
@@ -1528,7 +1534,6 @@ namespace GLVM::core
 		itemActorsArchetypesNumber = 0;
 		arch::world.searchCacheArchetypes( rotationItemRequiredMask, cachedItemActorsArchetypes, itemActorsArchetypesNumber );
 		
-		uint32_t itemActorsCounter = projectileActorsCounter;
 		for( uint32_t x = 0; x < itemActorsArchetypesNumber; ++x ) {
 			arch::Archetype* arch = cachedItemActorsArchetypes[x];
 			cm::transform*           itemTransforms         = (ecs::components::transform*)arch->
@@ -1562,7 +1567,7 @@ namespace GLVM::core
 						const bool isFrustumIntersectFlag = isFrustumIntersect( vulkanRenderer->mainCameraFrustum, worldAABB );
 
 						if( isFrustumIntersectFlag ) {
-							vulkanRenderer->actors.Push({});
+							vulkanRenderer->movableActors.Push({});
 							vulkanRenderer->collisionsWireframes.Push({});
 							
 							const mat4 model = computeModelMatrix(transformComponent, rotationComponent);
@@ -1573,14 +1578,14 @@ namespace GLVM::core
 							vulkanRenderer->collisionsWireframes[collisionsWireframesCounter].meshAxisMaxAbsoluteValues = allMeshMaxAbsoluteValues[meshID];
 							++collisionsWireframesCounter;
 						
-							vulkanRenderer->actors[itemActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
-							vulkanRenderer->actors[itemActorsCounter].jointMatrices = jointMatrices;
-							vulkanRenderer->actors[itemActorsCounter].meshID        = meshID;
-							vulkanRenderer->actors[itemActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
-							vulkanRenderer->actors[itemActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
-							vulkanRenderer->actors[itemActorsCounter].ambient   = materialComponent->ambient;
-							vulkanRenderer->actors[itemActorsCounter].shininess = materialComponent->shininess;
-							++itemActorsCounter;
+							vulkanRenderer->movableActors[movableActorsCounter].modelMatrix   = computeModelMatrix(transformComponent, rotationComponent);
+							vulkanRenderer->movableActors[movableActorsCounter].jointMatrices = jointMatrices;
+							vulkanRenderer->movableActors[movableActorsCounter].meshID        = meshID;
+							vulkanRenderer->movableActors[movableActorsCounter].diffuseTextureIndex  = materialComponent->diffuseTextureID_.id;
+							vulkanRenderer->movableActors[movableActorsCounter].specularTextureIndex = materialComponent->specularTextureID_.id;
+							vulkanRenderer->movableActors[movableActorsCounter].ambient   = materialComponent->ambient;
+							vulkanRenderer->movableActors[movableActorsCounter].shininess = materialComponent->shininess;
+							++movableActorsCounter;
 						}
 					}
 				}

@@ -1,6 +1,6 @@
 #include "Constants.hpp"
 
-const char* pipelinesNames[14] {   ///< Pipelines names for debug
+const char* pipelinesNames[15] {   ///< Pipelines names for debug
 	"DIRECTIONAL_LIGHT_PIPELINE",
 	"SPOT_LIGHT_PIPELINE",
 	"POINT_LIGHT_PIPELINE",
@@ -15,5 +15,6 @@ const char* pipelinesNames[14] {   ///< Pipelines names for debug
 	"COLLISIONS_DEBUG_PIPELINE",
 	"SPACIAL_GRID_DEBUG_PIPELINE",
 	"MATH_OBJECTS_DEBUG_PIPELINE",
+	"BAKED_DIRECTIONAL_LIGHTS_PIPELINE"
 };
 
