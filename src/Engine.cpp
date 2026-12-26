@@ -571,8 +571,8 @@ namespace GLVM::core
 				delta_x = vulkanRenderer->current_X;
 				delta_y = -vulkanRenderer->current_Y;
 #else
-				delta_x = vulkanRenderer->current_X;
-				delta_y = -vulkanRenderer->current_Y;
+				delta_x = vulkanRenderer->current_X - vulkanRenderer->prev_X;
+				delta_y = vulkanRenderer->current_Y - vulkanRenderer->prev_Y;
 #endif
 				mat4 view;
 				if( viewCameraMode == 0 ) {

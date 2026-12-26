@@ -296,6 +296,12 @@ namespace GLVM::core
 					case 32:
 						_Event.SetEvent(EEvents::eJUMP);
 						break;
+					case 108:
+						_Event.SetEvent(EEvents::eSWITCH_VIEW_CAMERA);
+						break;
+					case 111:
+						_Event.SetEvent(EEvents::eDEBUG_COLLISIONS_ACTIVE);
+						break;
 					}
 				
 				break;
@@ -351,6 +357,12 @@ namespace GLVM::core
                 case 32:
                     _Event.SetEvent(GLVM::core::eKEYRELEASE_JUMP);
                     break;
+				case 108:
+					_Event.SetEvent(EEvents::eSWITCH_VIEW_CAMERA_RELEASE);
+					break;
+				case 111:
+					_Event.SetEvent(EEvents::eDEBUG_COLLISIONS_INACTIVE);
+					break;
                 }
 
 				break;
