@@ -955,7 +955,7 @@ namespace GLVM::core
 		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].actualAttachmentDescriptionNumber        = 1;
 		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].flags          = 0;
 		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].samples        = VK_SAMPLE_COUNT_1_BIT;
-		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].loadOp         = VK_ATTACHMENT_LOAD_OP_LOAD;
+		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
 		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
 		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 		renderPassConfigs[BAKED_DIRECTIONAL_LIGHT_PIPELINE].attachmentDescriptions[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;

@@ -135,7 +135,7 @@ namespace GLVM::core
         vkDeviceWaitIdle(device);
 
 #ifdef VK_USE_PLATFORM_XCB_KHR
-		Window->configureWindow();
+//		Window->configureWindow();
 #endif
 
 #ifdef VK_USE_PLATFORM_WIN32_KHR
@@ -144,13 +144,13 @@ namespace GLVM::core
 		aspectRate = (float)Window->width / (float)Window->height;
 		
         cleanupSwapChain();
-		
+		std::cout << "RECREATE SWAPCHAIN" << std::endl;
         createSwapChain();
         createImageViews();
         createDepthResources();
-		createDirectionalLightShadowMapDepthResources();
-		createSpotLightShadowMapDepthResources();
-		createPointLightShadowMapDepthResources();
+		// createDirectionalLightShadowMapDepthResources();
+		// createSpotLightShadowMapDepthResources();
+		// createPointLightShadowMapDepthResources();
 		createFramebuffers();
 //		createMainRenderDescriptorSets();
     }
@@ -300,6 +300,7 @@ namespace GLVM::core
 		createDirectionalLightShadowMapDepthResources();
 		createSpotLightShadowMapDepthResources();
 		createPointLightShadowMapDepthResources();
+		createDepthPassesFramebuffers();
         createFramebuffers();
         createTextureImage();
         createTextureImageView();
@@ -528,19 +529,19 @@ namespace GLVM::core
             vkDestroyFramebuffer(device, framebuffer, nullptr);
         }
 
-        for (VkFramebuffer& framebuffer : directionalLightShadowMapFrameBuffers) {
-            vkDestroyFramebuffer(device, framebuffer, nullptr);
-        }
+        // for (VkFramebuffer& framebuffer : directionalLightShadowMapFrameBuffers) {
+        //     vkDestroyFramebuffer(device, framebuffer, nullptr);
+        // }
 
-		for (VkFramebuffer& framebuffer : spotLightShadowMapFrameBuffers) {
-            vkDestroyFramebuffer(device, framebuffer, nullptr);
-        }
+		// for (VkFramebuffer& framebuffer : spotLightShadowMapFrameBuffers) {
+        //     vkDestroyFramebuffer(device, framebuffer, nullptr);
+        // }
 
-		for (std::vector<VkFramebuffer>& inner_vector : pointLightShadowMapFrameBuffers) {
-			for (VkFramebuffer& framebuffer : inner_vector) {
-				vkDestroyFramebuffer(device, framebuffer, nullptr);
-			} 
-        }
+		// for (std::vector<VkFramebuffer>& inner_vector : pointLightShadowMapFrameBuffers) {
+		// 	for (VkFramebuffer& framebuffer : inner_vector) {
+		// 		vkDestroyFramebuffer(device, framebuffer, nullptr);
+		// 	} 
+        // }
 
         for (VkImageView& imageView : swapChainImageViews) {
             vkDestroyImageView(device, imageView, nullptr);
@@ -710,7 +711,7 @@ namespace GLVM::core
         if (enableValidationLayers) {
             createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
             createInfo.ppEnabledLayerNames = validationLayers.data();
-//			createInfo.enabledLayerCount = 0;
+//			createInfo.enabledLayerCount = 1;
 			
             populateDebugMessengerCreateInfo(debugCreateInfo);
             createInfo.pNext = (VkDebugUtilsMessengerCreateInfoEXT*) &debugCreateInfo;
@@ -830,9 +831,9 @@ namespace GLVM::core
         createInfo.ppEnabledExtensionNames = deviceExtensions.data();
 
         if (enableValidationLayers) {
-//            createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
-//            createInfo.ppEnabledLayerNames = validationLayers.data();
-			createInfo.enabledLayerCount = 0;
+           createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
+           createInfo.ppEnabledLayerNames = validationLayers.data();
+			createInfo.enabledLayerCount = 1;
         } else {
             createInfo.enabledLayerCount = 0;
         }
@@ -1138,18 +1139,7 @@ namespace GLVM::core
 		}
     }
 
-    void CVulkanRenderer::createFramebuffers() {
-		/// Main renderer frame buffers initialization
-		swapChainFramebuffers.resize(swapChainImageViews.size());
-        for (size_t i = 0; i < swapChainImageViews.size(); ++i) {
-			std::vector<VkImageView> mainRenderAttachments;
-			mainRenderAttachments.push_back(swapChainImageViews[i]);
-			mainRenderAttachments.push_back(mainDepthImageView);
-
-			createRenderPassFramebuffers(mainRenderAttachments, renderPasses[SpecificPipeline::MAIN_RENDER_PIPELINE], swapChainFramebuffers[i],
-										 swapChainExtent.width, swapChainExtent.height);
-		}
-
+	void CVulkanRenderer::createDepthPassesFramebuffers() {
 		/// Directional lights shadow map renderer frame buffers initialization
 		unsigned int directionalLightDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MAIN_RENDER_LIGHT_DATA_UBO].descriptorsBindingsIDs[1];		
 		directionalLightShadowMapFrameBuffers.resize(DIRECTIONAL_LIGHTS_NUMBER);
@@ -1157,7 +1147,7 @@ namespace GLVM::core
 			std::vector<VkImageView> directionalLightsRenderAttachments;
 			directionalLightsRenderAttachments.push_back((*GPUDescriptors[descriptorBindingsConfig[directionalLightDescriptorBindingIndex].globalDescriptorOffset + i].GPUImage).views[0]);
 			createRenderPassFramebuffers(directionalLightsRenderAttachments, renderPasses[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE],
-										 directionalLightShadowMapFrameBuffers[i], swapChainExtent.width, swapChainExtent.height);
+										 directionalLightShadowMapFrameBuffers[i], SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
 		}
 
 		/// Spot lights shadow map renderer frame buffers initialization
@@ -1168,7 +1158,7 @@ namespace GLVM::core
 			spotLightsRenderAttachments.push_back((*GPUDescriptors[descriptorBindingsConfig[spotLightDescriptorBindingIndex].globalDescriptorOffset + i].GPUImage).views[0]);
 			
 			createRenderPassFramebuffers(spotLightsRenderAttachments, renderPasses[SpecificPipeline::SPOT_LIGHT_PIPELINE],
-										 spotLightShadowMapFrameBuffers[i], swapChainExtent.width, swapChainExtent.height);
+										 spotLightShadowMapFrameBuffers[i], SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
 		}
 
 		/// Point lights shadow map renderer frame buffers initialization
@@ -1183,6 +1173,53 @@ namespace GLVM::core
 											 pointLightShadowMapFrameBuffers[j][m], SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
 			}
 		}
+	}
+	
+    void CVulkanRenderer::createFramebuffers() {
+		/// Main renderer frame buffers initialization
+		swapChainFramebuffers.resize(swapChainImageViews.size());
+        for (size_t i = 0; i < swapChainImageViews.size(); ++i) {
+			std::vector<VkImageView> mainRenderAttachments;
+			mainRenderAttachments.push_back(swapChainImageViews[i]);
+			mainRenderAttachments.push_back(mainDepthImageView);
+
+			createRenderPassFramebuffers(mainRenderAttachments, renderPasses[SpecificPipeline::MAIN_RENDER_PIPELINE], swapChainFramebuffers[i],
+										 swapChainExtent.width, swapChainExtent.height);
+		}
+
+		// /// Directional lights shadow map renderer frame buffers initialization
+		// unsigned int directionalLightDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MAIN_RENDER_LIGHT_DATA_UBO].descriptorsBindingsIDs[1];		
+		// directionalLightShadowMapFrameBuffers.resize(DIRECTIONAL_LIGHTS_NUMBER);
+        // for (size_t i = 0; i < DIRECTIONAL_LIGHTS_NUMBER; ++i) {
+		// 	std::vector<VkImageView> directionalLightsRenderAttachments;
+		// 	directionalLightsRenderAttachments.push_back((*GPUDescriptors[descriptorBindingsConfig[directionalLightDescriptorBindingIndex].globalDescriptorOffset + i].GPUImage).views[0]);
+		// 	createRenderPassFramebuffers(directionalLightsRenderAttachments, renderPasses[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE],
+		// 								 directionalLightShadowMapFrameBuffers[i], SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+		// }
+
+		// /// Spot lights shadow map renderer frame buffers initialization
+		// unsigned int spotLightDescriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MAIN_RENDER_LIGHT_DATA_UBO].descriptorsBindingsIDs[3];
+		// spotLightShadowMapFrameBuffers.resize(SPOT_LIGHTS_NUMBER);
+        // for (size_t i = 0; i < SPOT_LIGHTS_NUMBER; ++i) {
+		// 	std::vector<VkImageView> spotLightsRenderAttachments;
+		// 	spotLightsRenderAttachments.push_back((*GPUDescriptors[descriptorBindingsConfig[spotLightDescriptorBindingIndex].globalDescriptorOffset + i].GPUImage).views[0]);
+			
+		// 	createRenderPassFramebuffers(spotLightsRenderAttachments, renderPasses[SpecificPipeline::SPOT_LIGHT_PIPELINE],
+		// 								 spotLightShadowMapFrameBuffers[i], SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+		// }
+
+		// /// Point lights shadow map renderer frame buffers initialization
+		// unsigned int descriptorBindingIndex = descriptorSetsConfig[DescriptorSetDataLink::MAIN_RENDER_LIGHT_DATA_UBO].descriptorsBindingsIDs[2];
+		// pointLightShadowMapFrameBuffers.resize(POINT_LIGHTS_NUMBER);
+		// for ( size_t j = 0; j < POINT_LIGHTS_NUMBER; ++j ) {
+		// 	for ( size_t m = 0; m < 6; ++m ) {
+		// 		std::vector<VkImageView> pointLightsRenderAttachments;
+		// 		pointLightsRenderAttachments.push_back((*GPUDescriptors[descriptorBindingsConfig[descriptorBindingIndex].globalDescriptorOffset + j].GPUImage).views[m]);
+		// 		pointLightShadowMapFrameBuffers[j].push_back({});
+		// 		createRenderPassFramebuffers(pointLightsRenderAttachments, renderPasses[SpecificPipeline::POINT_LIGHT_PIPELINE],
+		// 									 pointLightShadowMapFrameBuffers[j][m], SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+		// 	}
+		// }
     }
 
     void CVulkanRenderer::createRenderPassFramebuffers(std::vector<VkImageView>& attachments, VkRenderPass& renderPass_, VkFramebuffer& swapChainFramebuffer, uint32_t width, uint32_t height) {
@@ -1251,8 +1288,8 @@ namespace GLVM::core
 				.format				 = findDepthFormat(),
 				.tiling				 = VK_IMAGE_TILING_OPTIMAL,
 				.arrayLayers		 = 1,
-				.width				 = swapChainExtent.width,
-				.height				 = swapChainExtent.height,
+				.width				 = SHADOW_MAP_SIZE,
+				.height				 = SHADOW_MAP_SIZE,
 			};
 
 			createImage(depthImage);
@@ -1312,8 +1349,8 @@ namespace GLVM::core
 				.format				 = findDepthFormat(),
 				.tiling				 = VK_IMAGE_TILING_OPTIMAL,
 				.arrayLayers		 = 1,
-				.width				 = swapChainExtent.width,
-				.height				 = swapChainExtent.height,
+				.width				 = SHADOW_MAP_SIZE,
+				.height				 = SHADOW_MAP_SIZE,
 			};
 
 			createImage(depthImage);
@@ -3263,12 +3300,18 @@ namespace GLVM::core
             throw std::runtime_error("failed to begin recording command buffer!");
         }
 		for ( uint32_t directionalLightCounter = 0; directionalLightCounter < directionalLights.GetSize(); ++ directionalLightCounter ) {
+			VkExtent2D extent;
+			extent.width  = SHADOW_MAP_SIZE;
+			extent.height = SHADOW_MAP_SIZE;
 			executeSecondaryCommandBuffer( renderPasses[SpecificPipeline::DIRECTIONAL_LIGHT_PIPELINE], directionalLightShadowMapFrameBuffers[directionalLightCounter],
-										   swapChainExtent, mainRenderCommandBuffers[currentFrame], directionalLightSecondaryCommandBuffers[currentFrame * directionalLightNumber + directionalLightCounter] );
+										   extent, mainRenderCommandBuffers[currentFrame], directionalLightSecondaryCommandBuffers[currentFrame * directionalLightNumber + directionalLightCounter] );
 		}		
 		for ( uint32_t spotLightCounter = 0; spotLightCounter < spotLights.GetSize(); ++ spotLightCounter ) {
+			VkExtent2D extent;
+			extent.width  = SHADOW_MAP_SIZE;
+			extent.height = SHADOW_MAP_SIZE;
 			executeSecondaryCommandBuffer( renderPasses[SpecificPipeline::SPOT_LIGHT_PIPELINE], spotLightShadowMapFrameBuffers[spotLightCounter],
-										   swapChainExtent, mainRenderCommandBuffers[currentFrame], spotLightSecondaryCommandBuffers[currentFrame * spotLightNumber + spotLightCounter] );
+										   extent, mainRenderCommandBuffers[currentFrame], spotLightSecondaryCommandBuffers[currentFrame * spotLightNumber + spotLightCounter] );
 		}
 		for ( uint32_t pointLightCounter = 0; pointLightCounter < pointLights.GetSize(); ++pointLightCounter ) {
 			uint32_t maxCubeMapLayers = 6;
@@ -3316,7 +3359,7 @@ namespace GLVM::core
         VkSemaphore signalSemaphores[] = {renderFinishedSemaphores[imageIndex]};
         submitInfo.signalSemaphoreCount = 1;
         submitInfo.pSignalSemaphores = signalSemaphores;
-
+        vkDeviceWaitIdle(device);
         if (vkQueueSubmit(graphicsQueue, 1, &submitInfo, inFlightFences[currentFrame]) != VK_SUCCESS) {
             throw std::runtime_error("failed to submit draw command buffer!");
         }
@@ -3453,8 +3496,8 @@ namespace GLVM::core
 			// vkCmdBeginRenderPass(commandBuffer, &shadowMapRenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
 			VkViewport shadowMapViewPort;
-			shadowMapViewPort.height = swapChainExtent.height;
-			shadowMapViewPort.width = swapChainExtent.width;
+			shadowMapViewPort.height = SHADOW_MAP_SIZE;
+			shadowMapViewPort.width = SHADOW_MAP_SIZE;
 			shadowMapViewPort.minDepth = 0.0f;
 			shadowMapViewPort.maxDepth = 1.0f;
 			shadowMapViewPort.x = 0;
@@ -3462,8 +3505,8 @@ namespace GLVM::core
 			vkCmdSetViewport(commandBuffer, 0, 1, &shadowMapViewPort);
 
 			VkRect2D shadowMapScissor;
-			shadowMapScissor.extent.width = swapChainExtent.width;
-			shadowMapScissor.extent.height = swapChainExtent.height;
+			shadowMapScissor.extent.width = SHADOW_MAP_SIZE;
+			shadowMapScissor.extent.height = SHADOW_MAP_SIZE;
 			shadowMapScissor.offset.x = 0;
 			shadowMapScissor.offset.y = 0;
 			vkCmdSetScissor(commandBuffer, 0, 1, &shadowMapScissor);
@@ -3627,8 +3670,8 @@ namespace GLVM::core
 			// vkCmdBeginRenderPass(commandBuffer, &spotLightShadowMapRenderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
 
 			VkViewport spotLightShadowMapViewPort;
-			spotLightShadowMapViewPort.height = swapChainExtent.height;
-			spotLightShadowMapViewPort.width = swapChainExtent.width;
+			spotLightShadowMapViewPort.height = SHADOW_MAP_SIZE;
+			spotLightShadowMapViewPort.width = SHADOW_MAP_SIZE;
 			spotLightShadowMapViewPort.minDepth = 0.0f;
 			spotLightShadowMapViewPort.maxDepth = 1.0f;
 			spotLightShadowMapViewPort.x = 0;
@@ -3636,8 +3679,8 @@ namespace GLVM::core
 			vkCmdSetViewport(commandBuffer, 0, 1, &spotLightShadowMapViewPort);
 
 			VkRect2D spotLightShadowMapScissor;
-			spotLightShadowMapScissor.extent.width = swapChainExtent.width;
-			spotLightShadowMapScissor.extent.height = swapChainExtent.height;
+			spotLightShadowMapScissor.extent.width = SHADOW_MAP_SIZE;
+			spotLightShadowMapScissor.extent.height = SHADOW_MAP_SIZE;
 			spotLightShadowMapScissor.offset.x = 0;
 			spotLightShadowMapScissor.offset.y = 0;
 			vkCmdSetScissor(commandBuffer, 0, 1, &spotLightShadowMapScissor);

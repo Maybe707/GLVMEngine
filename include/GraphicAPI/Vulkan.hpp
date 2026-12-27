@@ -92,7 +92,7 @@ namespace GLVM::core
     const int MAX_FRAMES_IN_FLIGHT = 2;
 //#define NDEBUG
     const std::vector<const char*> validationLayers = {
-//        "VK_LAYER_KHRONOS_validation"
+        "VK_LAYER_KHRONOS_validation"
     };
 
     const std::vector<const char*> deviceExtensions = {
@@ -460,6 +460,7 @@ namespace GLVM::core
         void createRenderPassFramebuffers(std::vector<VkImageView>& attachments, VkRenderPass& renderPass_,
 										  VkFramebuffer& swapChainFramebuffer, uint32_t width,
 										  uint32_t height);
+		void createDepthPassesFramebuffers();
 		void createFramebuffers();
         void createCommandPool( VkCommandPool& commandPool );
         void createDepthResources();
