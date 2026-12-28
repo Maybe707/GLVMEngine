@@ -398,9 +398,9 @@ namespace GLVM::core
 		int iOffset_X = 0, iOffset_Y = 0;
         iOffset_X = _x_position - 960;
         iOffset_Y = _y_position - 540;
-        
-        *_x_offset += iOffset_X;
-        *_y_offset -= iOffset_Y;
+
+        *_x_offset = iOffset_X;
+        *_y_offset = iOffset_Y;
 
 		
         // if(*_y_offset > 890)

@@ -301,6 +301,8 @@ namespace GLVM::core
 								  &g_eEvent.mousePointerPosition.offset_X,
 											  &g_eEvent.mousePointerPosition.offset_Y);
 
+			std::cout << "offset x: " << g_eEvent.mousePointerPosition.offset_X << std::endl;
+			std::cout << "offset y: " << g_eEvent.mousePointerPosition.offset_Y << std::endl;
 			computeHudScreeenCoordinates();
 			// std::cout << "lmb released " << g_eEvent.isLeftMouseButtonReleased << std::endl;
 			// std::cout << "lmb pressed " << isLeftMouseButtonPressed << std::endl;
@@ -567,13 +569,9 @@ namespace GLVM::core
 				vulkanRenderer->current_Y = (float)g_eEvent.mousePointerPosition.offset_Y;
 				float delta_x = 0.0f;
 				float delta_y = 0.0f;
-#ifdef VK_USE_PLATFORM_WAYLAND_KHR
 				delta_x = vulkanRenderer->current_X;
-				delta_y = -vulkanRenderer->current_Y;
-#else
-				delta_x = vulkanRenderer->current_X - vulkanRenderer->prev_X;
-				delta_y = vulkanRenderer->current_Y - vulkanRenderer->prev_Y;
-#endif
+				delta_y = vulkanRenderer->current_Y;
+				
 				mat4 view;
 				if( viewCameraMode == 0 ) {
 //					cameraComponent->Position =
@@ -582,14 +580,14 @@ namespace GLVM::core
 						cameraComponent->Position = { 0.0, 2.0, 0.0f };
 					}
 					
-					view = calculateViewMatrixFPS( _Player, moveComponent, cameraComponent, delta_x, -delta_y );
+					view = calculateViewMatrixFPS( _Player, moveComponent, cameraComponent, delta_x, delta_y );
 				} else if ( viewCameraMode == 1 ) {
 					if( viewCameraSwitchFlag ) {
 						viewCameraSwitchFlag = false;
 						cameraComponent->Position += { 0.0f, 5.0f, 1.0f };
 					}
 					
-					view = calculateViewMatrixTPS( _Player, moveComponent, cameraComponent, delta_x, delta_y );
+					view = calculateViewMatrixTPS( _Player, moveComponent, cameraComponent, delta_x, -delta_y );
 				}
 
 				for ( unsigned int i = 0; i < 4; ++i )
@@ -851,9 +849,13 @@ namespace GLVM::core
 #ifndef VK_USE_PLATFORM_WAYLAND_KHR
 //		hud_screen_x = -hud_screen_x;
 #endif
+
+//		std::cout << "bofore cursor position: " << cursorTransform->position << std::endl;
 		
 		cursorTransform->position[0] = hud_screen_x;
-		cursorTransform->position[1] = -hud_screen_y;
+		cursorTransform->position[1] = hud_screen_y;
+
+//		std::cout << "after cursor position: " << cursorTransform->position << std::endl;
 //		std::cout << "cursor scale: " << cursorTransform->fScale << std::endl;
 
 //		std::cout << "x: " << cursorTransform->tPosition[0] << " y: " << cursorTransform->tPosition << std::endl;
@@ -2154,17 +2156,8 @@ namespace GLVM::core
 	}
 	
 	void Engine::computeHudScreeenCoordinates() {
-#ifdef VK_USE_PLATFORM_WAYLAND_KHR
 		hud_screen_y -= g_eEvent.mousePointerPosition.offset_Y / 1080.0f;
 		hud_screen_x += g_eEvent.mousePointerPosition.offset_X / 1920.0f;
-#else
-//		hud_screen_y -= (previousMouseOffsetY - g_eEvent.mousePointerPosition.offset_Y) / 1080.0f;
-//		hud_screen_x += (previousMouseOffsetX - g_eEvent.mousePointerPosition.offset_X) / 1920.0f;
-		hud_screen_y -= g_eEvent.mousePointerPosition.offset_Y / 1080.0f;
-		hud_screen_x += g_eEvent.mousePointerPosition.offset_X / 1920.0f;
-		previousMouseOffsetX = g_eEvent.mousePointerPosition.offset_X;
-		previousMouseOffsetY = g_eEvent.mousePointerPosition.offset_Y;
-#endif
 
 		if ( hud_screen_x > 1.0f )
 			hud_screen_x = 1.0f;
