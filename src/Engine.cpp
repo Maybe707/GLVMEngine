@@ -540,64 +540,33 @@ namespace GLVM::core
 				components[arch::ComponentsIndices::MOVE_COMPONENT];
 
 			for( uint32_t x = 0; x < arch->entityCount; ++x ) {
-				cm::beholder* cameraComponent   = &views[x];
-				cm::transform* _Player          = &transfroms[x];
-				[[maybe_unused]] cm::move*     moveComponent     = &moves[x];
+				cm::beholder*  cameraComponent   = &views[x];
+				cm::transform* playerTransform   = &transfroms[x];
+				cm::move*      moveComponent     = &moves[x];
 
-				Matrix<float, 4> viewMatrix_(1.0f);
-				const float kSensitivity = 0.1f;
-
-				// if ( hud_screen_x > 1.0f )
-				// 	hud_screen_x = 1.0f;
-				// else if ( hud_screen_x < -1.0f )
-				// 	hud_screen_x = -1.0f;
-		
-				// if ( hud_screen_y > 1.0f )
-				// 	hud_screen_y = 1.0f;
-				// else if ( hud_screen_y < -1.0f )
-				// 	hud_screen_y = -1.0f;
-		
-				fYaw = g_eEvent.mousePointerPosition.offset_X;
-				fPitch = g_eEvent.mousePointerPosition.offset_Y;
-				fYaw *= kSensitivity;
-				fPitch *= kSensitivity;
-
-				g_eEvent.mousePointerPosition.pitch = fPitch;
-				g_eEvent.mousePointerPosition.yaw = fYaw;
-
-				vulkanRenderer->current_X = (float)g_eEvent.mousePointerPosition.offset_X;
-				vulkanRenderer->current_Y = (float)g_eEvent.mousePointerPosition.offset_Y;
-				float delta_x = 0.0f;
-				float delta_y = 0.0f;
-				delta_x = vulkanRenderer->current_X;
-				delta_y = vulkanRenderer->current_Y;
+				const float sensitivity = 0.1f;
+				g_eEvent.mousePointerPosition.yaw   = g_eEvent.mousePointerPosition.offset_X * sensitivity;
+				g_eEvent.mousePointerPosition.pitch = g_eEvent.mousePointerPosition.offset_Y * sensitivity;
 				
-				mat4 view;
+				mat4 view(1.0f);
 				if( viewCameraMode == 0 ) {
-//					cameraComponent->Position =
 					if( viewCameraSwitchFlag ) {
 						viewCameraSwitchFlag = false;
 						cameraComponent->Position = { 0.0, 2.0, 0.0f };
 					}
-					
-					view = calculateViewMatrixFPS( _Player, moveComponent, cameraComponent, delta_x, delta_y );
+					view = calculateViewMatrixFPS( playerTransform, moveComponent, cameraComponent,
+												   (float)g_eEvent.mousePointerPosition.offset_X,
+												   (float)g_eEvent.mousePointerPosition.offset_Y );
 				} else if ( viewCameraMode == 1 ) {
 					if( viewCameraSwitchFlag ) {
 						viewCameraSwitchFlag = false;
 						cameraComponent->Position += { 0.0f, 5.0f, 1.0f };
 					}
-					
-					view = calculateViewMatrixTPS( _Player, moveComponent, cameraComponent, delta_x, -delta_y );
+					view = calculateViewMatrixTPS( playerTransform, moveComponent, cameraComponent,
+												   (float)g_eEvent.mousePointerPosition.offset_X,
+												   -(float)g_eEvent.mousePointerPosition.offset_Y );
 				}
-
-				for ( unsigned int i = 0; i < 4; ++i )
-					for ( unsigned int j = 0; j < 4; ++j )
-						viewMatrix_[i][j] = view[i][j];
-		
-				vulkanRenderer->viewMatrix = viewMatrix_;
-
-				vulkanRenderer->prev_Y = (float)g_eEvent.mousePointerPosition.offset_Y;
-				vulkanRenderer->prev_X = (float)g_eEvent.mousePointerPosition.offset_X;
+				vulkanRenderer->viewMatrix = view;
 			}
 		}
     }
