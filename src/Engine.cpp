@@ -815,19 +815,8 @@ namespace GLVM::core
 		mat4 model;
 		vec3 defaultPosition = vec3(0.0, 0.0, 0.0);
 
-#ifndef VK_USE_PLATFORM_WAYLAND_KHR
-//		hud_screen_x = -hud_screen_x;
-#endif
-
-//		std::cout << "bofore cursor position: " << cursorTransform->position << std::endl;
-		
 		cursorTransform->position[0] = hud_screen_x;
 		cursorTransform->position[1] = hud_screen_y;
-
-//		std::cout << "after cursor position: " << cursorTransform->position << std::endl;
-//		std::cout << "cursor scale: " << cursorTransform->fScale << std::endl;
-
-//		std::cout << "x: " << cursorTransform->tPosition[0] << " y: " << cursorTransform->tPosition << std::endl;
 		
 		if ( !vulkanRenderer->isInventoryOpened ) {
 			model[3][0] = defaultPosition[0];

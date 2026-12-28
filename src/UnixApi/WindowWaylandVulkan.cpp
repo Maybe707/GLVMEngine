@@ -145,12 +145,6 @@ namespace GLVM::core {
 	void WindowWaylandVulkan::ClearDisplay() {
 	};
 	void WindowWaylandVulkan::CursorLock([[maybe_unused]] int _x_position, [[maybe_unused]] int _y_position, [[maybe_unused]] int* _x_offset, [[maybe_unused]] int* _y_offset) {
-        // *_x_offset = _x_position - previous_X;
-		// previous_X += *_x_offset;
-
-		// *_y_offset = _y_position - previous_Y;
-		// previous_Y += *_y_offset;
-
 		static int flag = 0;
 		if ( flag == 0 ) {
 			*_x_offset = -960;
@@ -160,19 +154,6 @@ namespace GLVM::core {
 			*_x_offset = _x_position;
 			*_y_offset = _y_position;
 		}
-		// std::cout << "x: " << _x_position << std::endl;
-		// std::cout << "y: " << _y_position << std::endl;
-
-        // *_x_offset = _x_position + previous_X;
-		// previous_X = *_x_offset;
-
-		// *_y_offset = _y_position + previous_Y;
-		// previous_Y = *_y_offset;
-		
-		// *_x_offset = _x_position;
-		// *_y_offset = _y_position;
-		// std::cout << "x offset: " << *_x_offset << std::endl;
-		// std::cout << "y offset: " << *_y_offset << std::endl;
 	};
 
 	void WindowWaylandVulkan::Close() {
