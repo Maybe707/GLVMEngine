@@ -301,8 +301,6 @@ namespace GLVM::core
 								  &g_eEvent.mousePointerPosition.offset_X,
 											  &g_eEvent.mousePointerPosition.offset_Y);
 
-			std::cout << "offset x: " << g_eEvent.mousePointerPosition.offset_X << std::endl;
-			std::cout << "offset y: " << g_eEvent.mousePointerPosition.offset_Y << std::endl;
 			computeHudScreeenCoordinates();
 			// std::cout << "lmb released " << g_eEvent.isLeftMouseButtonReleased << std::endl;
 			// std::cout << "lmb pressed " << isLeftMouseButtonPressed << std::endl;

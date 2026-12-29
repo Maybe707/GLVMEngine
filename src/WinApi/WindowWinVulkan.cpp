@@ -12,6 +12,7 @@
 #define VK_S 0x53
 #define VK_A 0x41
 #define VK_D 0x44
+#define VK_L 76
 
 namespace GLVM::core
 {
@@ -127,7 +128,6 @@ namespace GLVM::core
         int iMouse_Position_X, iMouse_Position_Y;
         // tagRECT rect;
         // const RECT* rect_ptr = &rect;
-        
         switch (_pMsg) 
         { 
         case WM_CREATE:
@@ -194,6 +194,10 @@ namespace GLVM::core
 				pEvent->SetEvent(EEvents::eMOVE_RIGHT);
                 break;
 
+			case VK_L:
+				pEvent->SetEvent(EEvents::eSWITCH_VIEW_CAMERA);
+                break;
+				
             case VK_SPACE:
                 pEvent->SetEvent(EEvents::eJUMP);
                 break;
@@ -257,6 +261,10 @@ namespace GLVM::core
 				pEvent->SetEvent(EEvents::eKEYRELEASE_D);
                 break;
 
+			case VK_L:
+				pEvent->SetEvent(EEvents::eSWITCH_VIEW_CAMERA_RELEASE);
+                break;
+				
             case VK_SPACE:
                 pEvent->SetEvent(EEvents::eKEYRELEASE_JUMP);
 				break;
