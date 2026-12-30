@@ -732,7 +732,7 @@ namespace GLVM::core
 		model[1][1] = inventorySlotScale;
 		model[2][2] = inventorySlotScale;
 		model[3][0] = x;
-		model[3][1] = y;
+		model[3][1] = -y;
 		model[3][2] = 0.1f;
 		
 		hudUBO.model = model;
@@ -803,7 +803,7 @@ namespace GLVM::core
 		model[1][1] = itemScale * itemComponent->itemSlotType.height;
 		model[2][2] = 0.0f;
 		model[3][0] = itemTransfromComponent->position[0];
-		model[3][1] = itemTransfromComponent->position[1];
+		model[3][1] = -itemTransfromComponent->position[1];
 		model[3][2] = itemTransfromComponent->position[2];
 
 		return model;
@@ -811,33 +811,21 @@ namespace GLVM::core
 
 	mat4 Engine::updateDataHudScreenUBO( ecs::components::transform* cursorTransform ) {
 		mat4 model;
-		vec3 defaultPosition = vec3(0.0, 0.0, 0.0);
 
+		model[3][0] = 0.0f;
+		model[3][1] = 0.0f;
+		model[3][2] = 0.0f;
+		model[0][0] = cursorTransform->scale;
+		model[1][1] = cursorTransform->scale;
+		model[2][2] = cursorTransform->scale;
+		model[3][3] = 1.0f;
+		
 		cursorTransform->position[0] = hud_screen_x;
 		cursorTransform->position[1] = hud_screen_y;
 		
-		if ( !vulkanRenderer->isInventoryOpened ) {
-			model[3][0] = defaultPosition[0];
-			model[3][1] = defaultPosition[1];
-			model[3][2] = defaultPosition[2];
-			model[0][0] = cursorTransform->scale;
-			model[1][1] = cursorTransform->scale;
-			model[2][2] = cursorTransform->scale;
-			model[3][3] = 1.0f;
-		} else {
-			defaultPosition[0] = hud_screen_x;
-#ifdef VK_USE_PLATFORM_WIN32_KHR
-//			defaultPosition[0] = -defaultPosition[0];
-#endif
-			defaultPosition[1] = -hud_screen_y;
-			
-			model[3][0] = defaultPosition[0];
-			model[3][1] = defaultPosition[1];
-			model[3][2] = defaultPosition[2];
-			model[0][0] = cursorTransform->scale;
-			model[1][1] = cursorTransform->scale;
-			model[2][2] = cursorTransform->scale;
-			model[3][3] = 1.0f;
+		if ( vulkanRenderer->isInventoryOpened ) {
+			model[3][0] = cursorTransform->position[0];
+			model[3][1] = -cursorTransform->position[1];
 		}
 
 		return model;
